@@ -1,0 +1,206 @@
+{% extends "base.html" %}
+{% block title %}Virtual Lab – Login{% endblock %}
+
+{% block head %}
+<style>
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 70vh;
+    text-align: center;
+    gap: 1.5rem;
+  }
+
+  .hero-eyebrow {
+    font-family: var(--mono);
+    font-size: .75rem;
+    letter-spacing: .15em;
+    color: var(--accent);
+    text-transform: uppercase;
+    opacity: 0;
+    animation: fadeUp .6s .1s forwards;
+  }
+
+  .hero-title {
+    font-size: clamp(2.5rem, 7vw, 4.5rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -.02em;
+    opacity: 0;
+    animation: fadeUp .6s .25s forwards;
+  }
+
+  .hero-title .accent { color: var(--accent); }
+
+  .hero-sub {
+    max-width: 480px;
+    color: var(--muted);
+    font-size: 1.05rem;
+    opacity: 0;
+    animation: fadeUp .6s .4s forwards;
+  }
+
+  .hero-actions {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    opacity: 0;
+    animation: fadeUp .6s .55s forwards;
+  }
+
+  .btn-github {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    padding: .7rem 1.6rem;
+    font-size: .9rem;
+    gap: .6rem;
+  }
+  .btn-github:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: rgba(74,222,128,.05);
+    transform: translateY(-1px);
+  }
+
+  .github-icon { width: 18px; height: 18px; fill: currentColor; }
+
+  /* Animated terminal card */
+  .terminal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.5rem 1.8rem;
+    max-width: 520px;
+    width: 100%;
+    text-align: left;
+    opacity: 0;
+    animation: fadeUp .6s .7s forwards;
+  }
+
+  .terminal-bar {
+    display: flex;
+    gap: .4rem;
+    margin-bottom: 1.2rem;
+  }
+  .dot { width: 10px; height: 10px; border-radius: 50%; }
+  .dot-r { background: #f87171; }
+  .dot-y { background: #fbbf24; }
+  .dot-g { background: var(--accent); }
+
+  .terminal-line {
+    font-family: var(--mono);
+    font-size: .78rem;
+    line-height: 1.9;
+    color: var(--muted);
+  }
+  .terminal-line .prompt { color: var(--accent); }
+  .terminal-line .cmd { color: var(--text); }
+  .terminal-line .ok { color: var(--accent); }
+  .terminal-line .num { color: var(--accent2); }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1.2rem;
+    margin-top: 3rem;
+    opacity: 0;
+    animation: fadeUp .6s .85s forwards;
+  }
+
+  .step-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.3rem;
+  }
+
+  .step-num {
+    font-family: var(--mono);
+    font-size: .68rem;
+    color: var(--accent);
+    letter-spacing: .1em;
+    margin-bottom: .5rem;
+  }
+
+  .step-card h3 { font-size: .92rem; font-weight: 600; margin-bottom: .3rem; }
+  .step-card p  { font-size: .82rem; color: var(--muted); }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <p class="hero-eyebrow">// Virtual Software Lab Platform</p>
+
+  <h1 class="hero-title">
+    Build.<br>Test.<br><span class="accent">Ship.</span>
+  </h1>
+
+  <p class="hero-sub">
+    Real GitHub workflows. Instant automated scoring.
+    Learn software engineering the way pros do it.
+  </p>
+
+  <div class="hero-actions">
+    <a href="/login/github" class="btn btn-github">
+      <svg class="github-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57
+                 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695
+                 -.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99
+                 .105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225
+                 -.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405
+                 c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225
+                 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3
+                 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+      </svg>
+      Sign in with GitHub
+    </a>
+  </div>
+
+  <!-- Animated terminal preview -->
+  <div class="terminal">
+    <div class="terminal-bar">
+      <div class="dot dot-r"></div>
+      <div class="dot dot-y"></div>
+      <div class="dot dot-g"></div>
+    </div>
+    <div class="terminal-line"><span class="prompt">$</span> <span class="cmd">git push origin main</span></div>
+    <div class="terminal-line"><span class="prompt">→</span> GitHub Actions triggered</div>
+    <div class="terminal-line"><span class="prompt">→</span> Running pytest...</div>
+    <div class="terminal-line"><span class="ok">✓</span> <span class="num">8</span> passed, <span class="num">2</span> failed</div>
+    <div class="terminal-line"><span class="ok">→</span> Score: <span class="num">80%</span> saved to dashboard</div>
+  </div>
+</section>
+
+<!-- How it works -->
+<div class="steps">
+  <div class="step-card">
+    <p class="step-num">01 // AUTH</p>
+    <h3>Sign in with GitHub</h3>
+    <p>OAuth integration gives us permission to manage repos on your behalf.</p>
+  </div>
+  <div class="step-card">
+    <p class="step-num">02 // REPO</p>
+    <h3>Auto-created Repo</h3>
+    <p>We create a private GitHub repo with starter code + test suite ready to go.</p>
+  </div>
+  <div class="step-card">
+    <p class="step-num">03 // CODE</p>
+    <h3>Implement the Feature</h3>
+    <p>Clone, code locally in VS Code, then push when ready.</p>
+  </div>
+  <div class="step-card">
+    <p class="step-num">04 // SCORE</p>
+    <h3>Instant Feedback</h3>
+    <p>GitHub Actions runs your tests. Results and scores appear on your dashboard automatically.</p>
+  </div>
+</div>
+{% endblock %}

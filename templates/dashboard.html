@@ -1,0 +1,448 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – Virtual Lab{% endblock %}
+
+{% block head %}
+<style>
+  /* ── Page header ─────────────────────────────────────────────────────── */
+  .page-header {
+    margin-bottom: 2.5rem;
+    animation: fadeIn .5s ease;
+  }
+  .page-header h1 {
+    font-size: 1.8rem;
+    font-weight: 800;
+    letter-spacing: -.01em;
+  }
+  .page-header p { color: var(--muted); margin-top: .3rem; font-size: .92rem; }
+
+  /* ── Score ring ─────────────────────────────────────────────────────── */
+  .score-section {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .score-ring {
+    position: relative;
+    width: 130px;
+    height: 130px;
+    flex-shrink: 0;
+  }
+
+  .score-ring svg { transform: rotate(-90deg); }
+
+  .score-ring-bg   { fill: none; stroke: var(--border); stroke-width: 8; }
+  .score-ring-fill {
+    fill: none;
+    stroke: var(--accent);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 339.3;
+    stroke-dashoffset: 339.3;
+    transition: stroke-dashoffset 1.2s cubic-bezier(.22,1,.36,1);
+  }
+  .score-ring-fill.danger { stroke: var(--danger); }
+  .score-ring-fill.amber  { stroke: var(--accent2); }
+
+  .score-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .score-value {
+    font-family: var(--mono);
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .score-label {
+    font-family: var(--mono);
+    font-size: .6rem;
+    color: var(--muted);
+    letter-spacing: .08em;
+    margin-top: .2rem;
+  }
+
+  /* ── Stat grid ──────────────────────────────────────────────────────── */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+
+  .stat { text-align: center; }
+  .stat-value {
+    font-family: var(--mono);
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .stat-label { font-size: .75rem; color: var(--muted); margin-top: .15rem; }
+
+  /* ── Progress bar ───────────────────────────────────────────────────── */
+  .progress-bar-track {
+    background: var(--border);
+    border-radius: 99px;
+    height: 6px;
+    margin-top: 1rem;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--accent);
+    width: 0;
+    transition: width 1.2s cubic-bezier(.22,1,.36,1);
+  }
+  .progress-bar-fill.danger { background: var(--danger); }
+  .progress-bar-fill.amber  { background: var(--accent2); }
+
+  /* ── Test list ──────────────────────────────────────────────────────── */
+  .test-list { list-style: none; }
+  .test-item {
+    display: flex;
+    align-items: center;
+    gap: .75rem;
+    padding: .65rem 0;
+    border-bottom: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: .78rem;
+  }
+  .test-item:last-child { border-bottom: none; }
+
+  .test-icon { font-size: 1rem; flex-shrink: 0; }
+  .test-name { flex: 1; color: var(--text); }
+  .test-duration { color: var(--muted); font-size: .7rem; }
+
+  /* ── Repo card ──────────────────────────────────────────────────────── */
+  .repo-link {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    color: var(--accent);
+    text-decoration: none;
+    font-family: var(--mono);
+    font-size: .85rem;
+    font-weight: 700;
+  }
+  .repo-link:hover { text-decoration: underline; }
+
+  /* ── Empty state ────────────────────────────────────────────────────── */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+  }
+  .empty-state h2 { font-size: 1.3rem; margin-bottom: .6rem; }
+  .empty-state p  { color: var(--muted); margin-bottom: 1.5rem; }
+
+  .terminal-hint {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.2rem 1.5rem;
+    font-family: var(--mono);
+    font-size: .78rem;
+    color: var(--muted);
+    text-align: left;
+    max-width: 480px;
+    margin: 1.5rem auto 0;
+    line-height: 1.9;
+  }
+  .terminal-hint .g { color: var(--accent); }
+  .terminal-hint .w { color: var(--text); }
+
+  /* ── Loading pulse ──────────────────────────────────────────────────── */
+  .pulse { animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:.4; } }
+
+  /* ── CI status bar ──────────────────────────────────────────────────── */
+  .ci-bar {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    padding: .75rem 1rem;
+    background: var(--surface2);
+    border-radius: var(--radius);
+    font-family: var(--mono);
+    font-size: .78rem;
+    margin-bottom: .5rem;
+  }
+  .ci-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    flex-shrink: 0;
+  }
+  .ci-dot.green  { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .ci-dot.red    { background: var(--danger); }
+  .ci-dot.amber  { background: var(--accent2); animation: pulse 1.5s infinite; }
+
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity:1; transform:none; } }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Dashboard</h1>
+  <p>Welcome back, <strong>@{{ user.github_username }}</strong></p>
+</div>
+
+<!-- ── No lab yet ─────────────────────────────────────────────────────── -->
+{% if not lab %}
+<div class="card">
+  <div class="empty-state">
+    <h2>No lab started yet</h2>
+    <p>Click the button below to create your GitHub repository and get started.</p>
+
+    <button class="btn btn-primary" id="startLabBtn" onclick="startLab()">
+      ▶ Start Lab
+    </button>
+
+    <div class="terminal-hint">
+      <span class="g">After clicking:</span><br>
+      <span class="w">1.</span> A GitHub repo will be created for you<br>
+      <span class="w">2.</span> Clone it and open in VS Code<br>
+      <span class="w">3.</span> Implement <code>/login</code> in <code>app.py</code><br>
+      <span class="w">4.</span> Push — your score appears here automatically
+    </div>
+  </div>
+</div>
+
+<!-- ── Lab in progress ────────────────────────────────────────────────── -->
+{% else %}
+
+<!-- Lab overview card -->
+<div class="card" id="labCard">
+  <div class="card-header">
+    <span class="card-title">
+      Lab: Authentication API
+    </span>
+    <span id="statusBadge" class="badge
+      {% if lab.status == 'scored' %}badge-green
+      {% elif lab.status in ['running', 'active'] %}badge-amber
+      {% else %}badge-muted{% endif %}">
+      {{ lab.status }}
+    </span>
+  </div>
+
+  <!-- Repository link -->
+  <div style="margin-bottom:1.5rem;">
+    <p style="font-size:.78rem;color:var(--muted);margin-bottom:.4rem;">REPOSITORY</p>
+    <a class="repo-link" href="{{ lab.repo_url }}" target="_blank">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+      {{ lab.repo_full_name }}
+    </a>
+  </div>
+
+  <!-- CI Status -->
+  <div id="ciBar" class="ci-bar">
+    <div class="ci-dot
+      {% if lab.ci_conclusion == 'success' %}green
+      {% elif lab.ci_conclusion == 'failure' %}red
+      {% elif lab.status == 'running' %}amber
+      {% else %}{% endif %}
+    " id="ciDot"></div>
+    <span id="ciText">
+      {% if lab.ci_conclusion == 'success' %}CI passed
+      {% elif lab.ci_conclusion == 'failure' %}CI failed
+      {% elif lab.status == 'running' %}GitHub Actions running…
+      {% else %}Waiting for push…{% endif %}
+    </span>
+  </div>
+
+  <!-- Score Section -->
+  {% if lab.score is not none %}
+  <div class="score-section" style="margin-top:1.5rem;">
+    <!-- Animated ring -->
+    <div class="score-ring">
+      <svg width="130" height="130" viewBox="0 0 130 130">
+        <circle class="score-ring-bg" cx="65" cy="65" r="54"/>
+        <circle class="score-ring-fill
+          {% if lab.score >= 80 %}{% elif lab.score >= 50 %}amber{% else %}danger{% endif %}"
+          cx="65" cy="65" r="54"
+          id="scoreRingFill"
+        />
+      </svg>
+      <div class="score-center">
+        <span class="score-value" id="scoreValue">{{ lab.score|int }}%</span>
+        <span class="score-label">SCORE</span>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value" id="statPassed">{{ lab.tests_passed or 0 }}</div>
+          <div class="stat-label">passed</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" style="color:var(--danger)">{{ (lab.tests_total or 0) - (lab.tests_passed or 0) }}</div>
+          <div class="stat-label">failed</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value">{{ lab.tests_total or 0 }}</div>
+          <div class="stat-label">total</div>
+        </div>
+      </div>
+
+      <div class="progress-bar-track">
+        <div class="progress-bar-fill
+          {% if lab.score >= 80 %}{% elif lab.score >= 50 %}amber{% else %}danger{% endif %}"
+          id="progressFill"
+          style="width: 0"
+        ></div>
+      </div>
+
+      <p style="margin-top:.8rem;font-family:var(--mono);font-size:.72rem;color:var(--muted);">
+        Tests passed: {{ lab.tests_passed or 0 }}/{{ lab.tests_total or 0 }}
+      </p>
+    </div>
+  </div>
+  {% else %}
+  <p style="margin-top:1rem;font-family:var(--mono);font-size:.8rem;color:var(--muted);" class="pulse" id="waitingMsg">
+    ⏳ Waiting for test results…
+  </p>
+  {% endif %}
+
+  <div style="margin-top:1.5rem;display:flex;gap:.75rem;align-items:center;">
+    <button class="btn btn-ghost" onclick="refreshScore()" id="refreshBtn">
+      ↻ Refresh Score
+    </button>
+    {% if lab.last_push_at %}
+    <span style="font-family:var(--mono);font-size:.7rem;color:var(--muted);">
+      Last push: {{ lab.last_push_at.strftime('%Y-%m-%d %H:%M') }} UTC
+    </span>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Instructions card -->
+<div class="card">
+  <div class="card-header">
+    <span class="card-title">How to complete this lab</span>
+  </div>
+  <div style="font-family:var(--mono);font-size:.8rem;color:var(--muted);line-height:2;">
+    <div><span style="color:var(--accent)">1.</span> Clone your repo:</div>
+    <div style="background:var(--surface2);border-radius:4px;padding:.4rem .8rem;margin:.3rem 0;color:var(--text);">
+      git clone {{ lab.repo_url }}
+    </div>
+    <div><span style="color:var(--accent)">2.</span> Open in VS Code and implement <code style="color:var(--text)">/login</code> in <code style="color:var(--text)">app.py</code></div>
+    <div><span style="color:var(--accent)">3.</span> Run tests locally:</div>
+    <div style="background:var(--surface2);border-radius:4px;padding:.4rem .8rem;margin:.3rem 0;color:var(--text);">
+      pip install -r requirements.txt &amp;&amp; pytest tests/ -v
+    </div>
+    <div><span style="color:var(--accent)">4.</span> Push when ready — score updates automatically:</div>
+    <div style="background:var(--surface2);border-radius:4px;padding:.4rem .8rem;margin:.3rem 0;color:var(--text);">
+      git add . &amp;&amp; git commit -m "implement login" &amp;&amp; git push
+    </div>
+  </div>
+</div>
+
+{% endif %}
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ── Score ring animation ──────────────────────────────────────────────
+  window.addEventListener('load', () => {
+    const score = {{ lab.score if lab and lab.score is not none else 0 }};
+    const circumference = 339.3;
+
+    const fill = document.getElementById('scoreRingFill');
+    const progress = document.getElementById('progressFill');
+
+    if (fill) {
+      setTimeout(() => {
+        const offset = circumference - (score / 100) * circumference;
+        fill.style.strokeDashoffset = offset;
+      }, 200);
+    }
+    if (progress) {
+      setTimeout(() => {
+        progress.style.width = score + '%';
+      }, 200);
+    }
+  });
+
+  // ── Start Lab ─────────────────────────────────────────────────────────
+  async function startLab() {
+    const btn = document.getElementById('startLabBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Creating repository…';
+
+    try {
+      const resp = await fetch('/lab/start', { method: 'POST' });
+      const data = await resp.json();
+
+      if (data.success) {
+        btn.textContent = '✓ Done! Reloading…';
+        setTimeout(() => location.reload(), 800);
+      } else {
+        btn.disabled = false;
+        btn.textContent = '▶ Start Lab';
+        alert('Error: ' + (data.error || 'Unknown error'));
+      }
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = '▶ Start Lab';
+      alert('Network error: ' + e.message);
+    }
+  }
+
+  // ── Manual refresh ────────────────────────────────────────────────────
+  async function refreshScore() {
+    const btn = document.getElementById('refreshBtn');
+    btn.disabled = true;
+    btn.textContent = '⏳ Refreshing…';
+
+    try {
+      const resp = await fetch('/api/lab/refresh', { method: 'POST' });
+      const data = await resp.json();
+      btn.textContent = '✓ Done';
+      setTimeout(() => location.reload(), 600);
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = '↻ Refresh Score';
+    }
+  }
+
+  // ── Auto-poll every 12s when lab is running ───────────────────────────
+  {% if lab and lab.status in ['active', 'running'] %}
+  const POLL_INTERVAL = 12000;
+
+  async function pollStatus() {
+    try {
+      const resp = await fetch('/api/lab/status');
+      const data = await resp.json();
+      if (!data.lab) return;
+
+      const lab = data.lab;
+
+      // Update badge
+      const badge = document.getElementById('statusBadge');
+      if (badge) {
+        badge.textContent = lab.status;
+        badge.className = 'badge ' + {
+          'scored': 'badge-green',
+          'running': 'badge-amber',
+          'active': 'badge-amber',
+        }[lab.status] || 'badge-muted';
+      }
+
+      // If now scored, reload to show full results
+      if (lab.status === 'scored' && lab.score !== null) {
+        location.reload();
+      }
+    } catch (e) { /* silent */ }
+  }
+
+  setInterval(pollStatus, POLL_INTERVAL);
+  {% endif %}
+</script>
+{% endblock %}
